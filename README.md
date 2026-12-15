@@ -94,3 +94,7 @@ Hermes gibi diğer istemcilerde aynı command, args ve env değerlerini kullanı
   aittir. Skydive ekran içeriğini işleyebilir ve kota tüketir.
 - Claude Code ve Hermes örnekleri gerçek istemcilerde doğrulanmadı.
   Tests/live.mjs canlı görev gönderir ve yalnız kontrollü test için tasarlanmıştır.
+
+## Lisans
+
+Bu proje [MIT Lisansı](LICENSE) kapsamında yayımlanmıştır.

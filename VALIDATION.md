@@ -74,4 +74,4 @@ Son kontrolde ready=true, reserved=false ve automatic=false.
 On farklı hedef, geliştirme boyunca doğrulandı. Kesintisiz 10/10 kanıtlanmadı.
 Yerel deneme için uygun. Gözetimsiz kullanım için önerilmez.
 Üretim npm denetimi bilinen açık bildirmedi. Kaynak taramasında kişisel yol,
-e-posta veya yaygın anahtar kalıbı eşleşmedi. Açık kaynak lisansı seçilmedi.
+e-posta veya yaygın anahtar kalıbı eşleşmedi.
