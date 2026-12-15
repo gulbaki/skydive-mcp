@@ -1,0 +1,9 @@
+{
+  "name":"skydive-local-mcp",
+  "version":"0.1.0-alpha",
+  "private":true,
+  "type":"module",
+  "scripts":{"build":"make && tsc","test":"npm run build && make test && node --test Tests/*.test.mjs"},
+  "dependencies":{"@modelcontextprotocol/sdk":"^1.25.0","zod":"^4.0.0"},
+  "devDependencies":{"typescript":"^5.9.3","@types/node":"^24.0.0"}
+}
