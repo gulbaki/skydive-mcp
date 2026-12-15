@@ -47,7 +47,7 @@ func menu(_ name:String)->AX? {
 }
 func enabled(_ name:String)->Bool? { menu(name).flatMap{attr($0,"AXEnabled") as? Bool} }
 
-let prompt = "Notlar uygulamasını aç, yeni bir not oluştur ve beş maddelik örnek alışveriş listesi hazırla."
+let prompt = "Open Notes, create a new note, and write a sample shopping list with five items."
 struct NativeComposer: Composer {
     func snapshot() -> Snapshot {
         let visible = enabled("Hide Composer")

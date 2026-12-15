@@ -10,7 +10,7 @@ submission is experimental. Enable it only for a client you trust.
 
 This independent project relies on Skydive’s English interface.
 
-Documentation in Turkish · [Test results](VALIDATION.md) · [Feasibility](FEASIBILITY.md) · [Architecture](ARCHITECTURE.md) · [Security](SECURITY.md)
+[Test results](VALIDATION.md) · [Feasibility](FEASIBILITY.md) · [Architecture](ARCHITECTURE.md) · [Security](SECURITY.md)
 
 ## Installation
 

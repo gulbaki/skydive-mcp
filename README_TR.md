@@ -7,7 +7,7 @@ Yerel STDIO sunucusu, macOS'taki Skydive paneline tek bir istek yazar.
 Deneysel otomatik mod yalnızca güvenilir bir istemci için açıkça etkinleştirilmelidir.
 Bu proje bağımsızdır ve Skydive'ın İngilizce arayüzüne bağlıdır.
 
-[Gerçek testler](VALIDATION.md) · [Fizibilite](FEASIBILITY.md) · [Mimari](ARCHITECTURE.md) · [Güvenlik](SECURITY.md)
+[Gerçek testler](VALIDATION_TR.md) · [Fizibilite](FEASIBILITY_TR.md) · [Mimari](ARCHITECTURE_TR.md) · [Güvenlik](SECURITY_TR.md)
 
 ## Kurulum
 

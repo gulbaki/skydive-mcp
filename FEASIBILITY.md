@@ -1,102 +1,123 @@
-# Skydive fizibilitesi · 15 Aralık 2026
+# Skydive feasibility study · December 15, 2026
 
-macOS 27.2.1 (26B131), Apple Silicon arm64, Swift 5.10 (SDK 14.4), Node 26.5.0.
-ChatGPT 26.1212.32238 ve ChatGPT Classic 1.2026.160 kurulu.
-NSWorkspace, ChatGPT ile com.openai.sky.dive ve yardımcı sürecini gördü.
-Skydive arayüzünde Session → Stop Skydive ve Stop Skydive and Hide Composer
-gözlendi. Hesapta komut çalıştırabilmek ayrıca sınanmalı.
+**English** · [Türkçe](FEASIBILITY_TR.md)
 
-[OpenAI duyurusu](https://openai.com/index/meet-skydive/),
-[kılavuz](https://learn.chatgpt.com/docs/features/skydive) ve
-[yardım](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac)
-kullanıcı arayüzünü tarif ediyor. Görev gönderen resmi API, CLI veya URL
-rotası bulamadım. PATH içinde skydive yok. ChatGPT codex şemasını,
-Classic chatgpt, openai ve com.openai.chat şemalarını kaydediyor.
-Bunlar Skydive desteği kanıtı değil. ChatGPT NSAppleScriptEnabled=false.
-AppleScript ve JXA ile System Events kullanmak ek otomasyon izni
-gerektirebilir ve aynı erişilebilirlik ağacına bağımlıdır.
+This log follows the project from its first desktop checks through the
+Swift prototype. See the [MCP validation report](VALIDATION.md) for the
+later end-to-end tests.
 
-Tercih Swift AXUIElement. Süreç ve kontrol doğrulaması yapılabilir.
-Arayüz değişirse durmalı. İlk AXIsProcessTrusted sonucu sandbox içinde ve
-dışında false. Skydive'ın ekran kaydı ve aygıt denetimi ayrı izinlerdir.
-Yazılı kullanım için mikrofon gerekmez. Varsayılan Control-Space değişebilir.
-Command-D mod değiştirir. Küçültme iptal kanıtı değildir. Bir saniyede
-iki Esc oturumu sonlandırır. Kullanım ChatGPT/Codex kotasını tüketebilir.
+## Environment and integration options
 
-Karar koşullu. Gerçek Notlar testi ve güvenilir kontrol doğrulanana kadar
-MCP araçları sunulmayacak. Sonuç kanıtı yoksa durum unknown.
+The test Mac ran macOS 27.2.1 (26B131) on Apple Silicon arm64 with Swift 5.10
+(SDK 14.4) and Node.js 26.5.0. Both ChatGPT 26.1212.32238 and ChatGPT Classic
+1.2026.160 were installed. NSWorkspace detected ChatGPT, `com.openai.sky.dive`,
+and its helper process. The Session menu included **Stop Skydive** and
+**Stop Skydive and Hide Composer**. A live task was still needed to verify
+account access.
 
-## Deney sonucu
+The [OpenAI announcement](https://openai.com/index/meet-skydive/),
+[guide](https://learn.chatgpt.com/docs/features/skydive), and
+[Help Center article](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac)
+describe the user interface. The review found no documented API, CLI, or URL
+route for submitting tasks. No `skydive` executable was on PATH. ChatGPT
+registered the `codex` URL scheme. Classic registered `chatgpt`, `openai`,
+and `com.openai.chat`. These registrations do not establish Skydive support.
 
-Sistem Ayarları'nda ChatGPT ve Skydive aygıt denetimi açık görüldü.
-Sandbox dışındaki son Swift kontrolünde AXIsProcessTrusted ve
-CGPreflightPostEventAccess true döndü. Skydive ekran kaydı anahtarı ayrıca
-okunmadı. Bu hesapta gerçek görev çalıştı.
+ChatGPT reported `NSAppleScriptEnabled=false`. AppleScript and JavaScript for
+Automation (JXA) can use System Events, but that approach may require additional
+Automation permission and relies on the same accessibility tree. The prototype
+uses Swift and AXUIElement to verify the target process and controls and stop
+when the expected interface changes.
 
-1. Launcher → Instructions boştu. AXValue ile Türkçe istek yazıldı ve
-   birebir geri okundu. Notlar bu sırada çalışmıyordu.
-2. PID hedefli Return sonrasında taslak kaldı. Kullanıcı Enter'a bastığını
-   bildirdi. Ardından Notlar açıldı. Açık düzenleyicide alışveriş başlığı
-   ve beş ayrı ürün satırı salt okunur doğrulandı. Test kodu Notlar'a
-   yazmadı. Gönderim kullanıcı yardımı gerektirdi.
-3. Ayrı, yalnızca metin yanıtı isteyen denemede PID hedefli Return taslağı
-   göndermedi. AXConfirm -25206 döndürdü. Bu test taslağı aynı olduğu
-   doğrulanarak temizlendi. AXFocused false iken görsel imleç vardı.
-   Genel Return güvenli bir seçenek değil. Stop Skydive taslak aşamasında
-   da etkinleşebildiğinden kabul veya tamamlanma sinyali sayılamaz.
-4. Son CLI ile status → hide → open sırasında ready sırasıyla true, false,
-   true oldu. Boşta stop no_enabled_stop verdi. Etkin iptal denenmedi.
+## Permissions and shortcuts
 
-Tam otomatik PoC geçmedi. Sonraki deney, Skydive'a özgü güvenilir bir
-gönderme eylemi ve bağımsız kabul sinyali bulmalı. Her denemede tek bir
-zararsız istek kullanılmalı. Yeni not oluşturmayı tekrar denemeyin.
+Initially, `AXIsProcessTrusted` returned false both inside and outside the
+sandbox. System Settings later showed device control enabled for ChatGPT and
+Skydive. In the final unsandboxed Swift check, both `AXIsProcessTrusted` and
+`CGPreflightPostEventAccess` returned true. Screen recording is a separate
+Skydive permission. Its switch was not independently checked. Typed requests
+do not require microphone access.
 
-## İkinci tur · 15 Aralık 2026
+Control-Space is configurable. Command-D switches input modes. Minimizing the
+panel does not establish cancellation. Pressing Esc twice within one second ends
+the session. Skydive can consume ChatGPT and Codex usage allowances.
 
-Bu bölüm ilk turdaki otomatik gönderim kararını günceller. Swift deney
-aracında otomatik gönderim gözlendi. Kesintisiz çalışma garantisi yoktur.
+## Round 1 · Assisted submission
 
-| Deney | Gözlem ve sınır |
+The initial plan was to defer MCP tools until a real Notes task and the
+required controls had been tested. Outcomes without reliable evidence would
+remain `unknown`.
+
+1. Notes was closed. The **Instructions** field in **Skydive Launcher** was
+   empty. The prototype wrote a Turkish request via `AXValue` and verified
+   an exact match.
+2. A Return event targeting the Skydive process left the draft in place.
+   The user reported pressing Enter. Notes then opened. A read-only check
+   found a shopping list heading and five distinct items in the active
+   editor. The test code never wrote to Notes. Submission required user input.
+3. In a separate text-only test, a process-targeted Return also left the
+   draft in place. `AXConfirm` returned -25206. Cleanup verified the exact
+   draft before removing it. A caret was visible while `AXFocused` was false,
+   so sending a global Return could have affected another app. Stop could
+   become enabled during editing, making it unsuitable as proof of acceptance
+   or completion.
+4. The CLI sequence `status` → `hide` → `open` reported readiness as true,
+   false, then true. Calling `stop` while idle returned `no_enabled_stop`.
+   Active cancellation was still untested.
+
+The fully automatic prototype did not pass this round. Further tests used
+one harmless request at a time to look for a reliable submission action and
+independent evidence of acceptance. The note creation task was not repeated.
+
+## Round 2 · Automatic submission in the Swift prototype
+
+Automatic submission worked in some trials. Focus and editor state affected
+reliability.
+
+| Experiment | Observation |
 |---|---|
-| Boş ve dolu AX ağacı | Skydive Launcher içinde AXTextArea, AXDescription Instructions, boş AXIdentifier, AXShowMenu ve AXPress. AXButton açıklamaları Stop Skydive ve Speak to Skydive, kimlikleri boş, eylemleri AXPress. Gönderme düğmesi bulunmadı. |
-| AX eylemleri | Gönder düğmesine AXPress uygulanamadı. Metin alanında AXPress ve AXConfirm ayrı ayrı -25206 döndürdü. |
-| First responder | 58 UTF-16 birimlik ilk metinde AXSelectedTextRange (58,0) iken AXFocused false, uygulama ve sistem odağı okunamadı. activate true, AXRaise ve AXFocused yazımı 0 dönse bile odak hemen değişmedi. Bazı denemelerde bekleyince AXFocused, AXFocusedUIElement ve pencere doğrulandı. Sistem çapındaki odak bazen nil kaldı. Cocoa firstResponder doğrudan okunmadı. |
-| CGEvent | Süreç hedefli keyDown ve 65 ms sonra keyUp kullanıldı. Odaksız Return (36) ve sayısal Enter (76) taslağı değiştirmedi. Odaklı düz Return ve U+0003 içeren sayısal Enter ayrı denemelerde alanı temizledi. Bunlar tek başına yanıt kanıtı değil. U+000D içeren Return ile bağımsız uygulama açılışları görüldü. |
-| AppleScript | İlk deneme etkin görev riski nedeniyle otomatik incelemede engellendi. Boşta kontrolleri eklendi. İlk izinli çalışmanın çıktısı kaydedilemedi. Sonraki System Events deneyi öndeki süreç eşleşince key code 36 için posted verdi. Sözlük taslağı yerinde kaldı. Gönderim doğrulanmadı. Ürün kodunda kullanılmıyor. |
-| AXValue ve klavye | AXValue okuması doğruyken odak sonrasında normal boşluk girişi bir denemede taslağın tamamını tek boşluğa çevirdi. Başka bir denemede boşluk metne eklendi. Bu, okumanın uygulamanın giriş durumunu tek başına kanıtlamadığını gösterir. PID hedefli Unicode klavye girişiyle 68 birimlik test metni doğrulandı. Pano kullanılmadı. |
-| Fare | İlk turdaki dolu panel görüntüsünde mikrofon vardı, gönderme simgesi görünmedi. İkinci turda AX vuruş testiyle doğrulanan metin alanına standart fare tıklaması imleci 2. konuma getirdi, AXFocused false kaldı. Gönderme için tıklanacak doğrulanmış bir hedef bulunmadı. |
-| AXObserver | AXValueChanged, AXWindowCreated, AXFocusedUIElementChanged, AXUIElementDestroyed, AXAnnouncementRequested ve AXLayoutChanged kayıtları 0 döndü. İlk beşten duyuru dışındakiler ve düzen değişimi gözlendi. Bildirimler yazım ve pencere değişiminde de geliyor. |
+| Empty and populated accessibility trees | Skydive Launcher contained an `AXTextArea` with `AXDescription` set to Instructions, an empty `AXIdentifier`, and actions `AXShowMenu` and `AXPress`. The Stop Skydive and Speak to Skydive buttons exposed `AXPress` and had empty identifiers. No Send button appeared. |
+| Accessibility actions | No Send button was available for `AXPress`. On the text field, both `AXPress` and `AXConfirm` returned -25206. |
+| First responder | For a 58-unit UTF-16 draft, `AXSelectedTextRange` was (58, 0) while `AXFocused` was false. App and system focus were unavailable. Activation returned true, and raising the window and setting focus returned 0, but focus did not change immediately. Waiting sometimes allowed verification of the field, focused element, and window. System focus sometimes remained nil. Cocoa’s first responder was not read directly. |
+| CGEvent | The test sent key-down and key-up events 65 ms apart to the target process. Without focus, Return (36) and keypad Enter (76) left the draft unchanged. With focus, plain Return and keypad Enter with U+0003 cleared the field in separate trials. Clearing alone did not prove delivery. Return with U+000D produced independently observed app launches. |
+| AppleScript | Automated review blocked the first attempt because a task might still be active. Idle checks were added. The first permitted run produced no recorded output. In a later test, System Events reported `posted` for key code 36 after confirming the foreground process. The Dictionary draft remained. Delivery was unverified. The server does not use AppleScript. |
+| AXValue and keyboard input | After a successful readback, typing a space replaced the entire draft in one trial and appended a space in another. Reading the value alone could not establish the editor’s internal state. Process-targeted Unicode input reproduced a 68-unit test string without using the clipboard. |
+| Mouse | The populated panel showed a microphone but no Send icon. In the second round, clicking the field after an accessibility hit test moved the caret to position 2 while `AXFocused` stayed false. No reliable click target for submission was found. |
+| AXObserver | Registration returned 0 for `AXValueChanged`, `AXWindowCreated`, `AXFocusedUIElementChanged`, `AXUIElementDestroyed`, `AXAnnouncementRequested`, and `AXLayoutChanged`. All except the announcement event were observed. Editing and window changes also generated notifications. |
 
-### Görev kanıtı ve iptal
+### Independent verification and cancellation
 
-Swift deneyi yalnızca Skydive'a yazdı. Hedefleri başlatan başka bir komut
-kullanılmadı. Başlangıçta üç süreç de kapalıydı. NSWorkspace gözlemleri
-sırayla Calculator, Chess, Dictionary süreçlerinin açıldığını doğruladı.
-İlk ikisi doğrudan açıldı. Üçüncüde odak kaybı, başarısız Return ve
-AppleScript denemeleri sonrası test metni odaklı alana yeniden yazıldı.
-Etkinlik sona erdikten sonra doğrulanmış taslağa PID hedefli Return
-gönderildi ve Dictionary açıldı. Üç farklı sonuç doğrulandı ancak tek
-geçişte üç başarı sağlanmadı. Bu denemeler son MCP ikilisiyle yapılmadı.
+The Swift experiment sent requests only to Skydive. No other command launched
+the target apps. NSWorkspace confirmed that Calculator, Chess, and Dictionary
+started in that order from a closed state. The first two opened directly.
+After focus loss and unsuccessful Return and AppleScript attempts, the third
+request was entered again in the focused field. Once activity subsided, a
+process-targeted Return on the verified draft opened Dictionary. These three
+results required multiple attempts and predated the final MCP build.
 
-20 saniye bekleme isteğinde taslak temizlendi ve Stop etkinleşti.
-Stop Skydive menüsüne AXPress sonrası Stop devre dışı kaldı, test metni
-geri geldi. Yalnızca birebir eşleşen test metni AXSelectedText ile temizlendi.
-İptal sonucu bağımsız olarak doğrulanamadı. Son sürümle Clock denemesinde
-alan hazırlık sırasında değişti ve changed koruması yazmadan durdu.
-Tanımlanamayan taslak korunuyor. Gerçek MCP sağlık çağrısı ready=false,
-stopEnabled=false döndürdü.
+For a request to wait 20 seconds, the draft cleared and Stop became enabled.
+Invoking `AXPress` on **Stop Skydive** disabled Stop and restored the draft.
+Cleanup used `AXSelectedText` only after confirming the exact test string.
+The experiment could not independently verify cancellation.
 
-| Durum | Karar |
+In a subsequent Clock test, the field changed during preparation. The
+`changed` guard stopped the bridge before writing. The unidentified draft
+was left untouched. A real MCP health check returned `ready=false` and
+`stopEnabled=false`.
+
+### Interpreting status
+
+| Status | Evidence |
 |---|---|
-| waiting_for_user | Yalnızca doğrulanan taslakta, Return gönderilmediyse. Skydive içindeki onay ekranlarını sınıflandırmaz. |
-| running | Stop yazarken de etkin olabiliyor. Güvenilir değil. |
-| completed, failed, cancelled | Güvenilir terminal sinyali gözlenmedi. Bağlantı uyarısı da tek başına hata kanıtı değil. |
-| unknown | Gönderim denemesinden sonra ve bağımsız durum sorgularında. |
+| `waiting_for_user` | The bridge verified a draft and did not send Return. This status does not identify approval prompts inside Skydive. |
+| `running` | Stop can become enabled during editing, so this state cannot be inferred reliably. |
+| `completed`, `failed`, `cancelled` | No reliable terminal signal was observed. A connection warning alone does not establish failure. |
+| `unknown` | Returned after a submission attempt and on independent status checks. |
 
-Kaynaklar: [Apple CGEvent](https://developer.apple.com/documentation/coregraphics/cgevent),
-[Apple UI scripting](https://developer.apple.com/library/archive/documentation/LanguagesUtilities/Conceptual/MacAutomationScriptingGuide/AutomatetheUserInterface.html).
+The input experiments used Apple’s [CGEvent documentation](https://developer.apple.com/documentation/coregraphics/cgevent)
+and [UI scripting guide](https://developer.apple.com/library/archive/documentation/LanguagesUtilities/Conceptual/MacAutomationScriptingGuide/AutomatetheUserInterface.html).
 
-## Üçüncü tur · MCP üzerinden ölçüm
+## Round 3 · MCP testing
 
-[Alpha doğrulama raporu](VALIDATION.md) önceki doğrudan Swift deneylerinden
-sonraki değişiklikleri, gerçek MCP görevlerini ve kalan kısıtları içerir.
+The [alpha validation report](VALIDATION.md) covers subsequent changes, live
+MCP tasks, and remaining limitations.
