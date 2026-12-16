@@ -30,7 +30,19 @@ node Tests/smoke.mjs
 Son komut gerçek MCP bağlantısı üzerinden yalnızca paneli sorgular. Boş
 ve hazır panelde ready=true, reserved=false beklenir. accessibility_required
 alırsanız komutu çalıştıran uygulamanın iznini kontrol edin. skydive_unavailable
-durumunda ChatGPT'de Skydive'ı açın.
+durumunda ilk kurulumdan sonra `skydive_start_session` çağırın. Sağlık
+kontrolü uygulamayı açmaz. Oturum başlatma ve görev gönderme gerektiğinde
+Skydive'ı açar veya gizli paneli gösterir. Oturum başlatma görev göndermez.
+
+**Açılışta ses modu kısa süreliğine etkinleşebilir.** Köprü kendi açtığı
+uygulamayı yazılı moda geçirmeyi dener. Mikrofon kullanılmasını istemiyorsanız
+açılıştan önce Skydive mikrofon iznini kapatın. Mevcut sesli oturum veya
+taslak gönderimi engeller. Başlatma başarısızsa paneli kontrol edin ve
+Skydive'ı ChatGPT'den açın. Teslimi belirsiz isteği tekrar göndermeyin.
+
+Güncellemek için proje kökünde `git pull --ff-only && npm run build`
+çalıştırın ve MCP istemcisini yeniden başlatın. Mevcut kilit korunur.
+Kilidi bırakmadan önce önceki görevin bittiğini doğrulayın.
 
 ## Codex
 
@@ -65,8 +77,8 @@ Hermes gibi diğer istemcilerde aynı command, args ve env değerlerini kullanı
 
 ## Örnek oturum
 
-1. Ajana “skydive_health_check ile paneli kontrol et” deyin. Gizliyse
-   skydive_start_session çalışan Skydive'ın panelini gösterir.
+1. Ajana “skydive_health_check ile paneli kontrol et” deyin.
+   `skydive_start_session` Skydive'ı açar veya gizli paneli gösterir.
 2. Ajana “Skydive üzerinden yalnızca Saat uygulamasını öne getir” deyin.
    skydive_submit_task için testte kullanılan örnek aşağıdadır.
 

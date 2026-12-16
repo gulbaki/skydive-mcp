@@ -88,3 +88,13 @@ Both columns show seconds since submission began.
 The final check returned `ready=true`, `reserved=false`, and `automatic=false`.
 The production npm audit reported no known vulnerabilities. The source scan
 found no matches for personal paths, email addresses, or common secret key patterns.
+
+## Launching Skydive from MCP · December 16, 2026
+
+A read-only health check confirmed Skydive was closed. An early session start
+timed out before the input appeared. With a bounded wait and one panel refresh,
+`skydive_start_session` returned ready. An immediate relaunch after quitting
+returned `launch_failed` before typing. In a separate test with Skydive and
+Clock closed, `skydive_submit_task` in automatic mode cleared the draft at
+19.62 s. NSWorkspace saw Clock open at 30.01 s and in front at 31.00 s.
+The panel was ready at 33.96 s. The test used an SDK client, not Claude.

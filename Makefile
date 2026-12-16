@@ -1,6 +1,6 @@
 SWIFTC = swiftc -target arm64-apple-macosx14.0 -module-cache-path .build/cache
 
-.build/skydive: main.swift Policy.swift Submission.swift
+.build/skydive: main.swift Policy.swift Submission.swift Startup.swift
 	mkdir -p .build
 	$(SWIFTC) $^ -o $@
 

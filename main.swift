@@ -20,9 +20,12 @@ guard ["status", "open", "sample", "stop", "hide", "draft", "submit", "observe"]
       CommandLine.arguments.count <= 2 else { fail("invalid_command") }
 let lock = Darwin.open(CommandLine.arguments[0], O_RDONLY)
 guard lock >= 0, flock(lock, LOCK_EX | LOCK_NB) == 0 else { fail("busy") }
-alarm(action == "submit" ? 28 : 12)
+let mayStart = ["open", "draft", "submit"].contains(action)
+alarm(mayStart ? (action == "submit" ? 50 : 34) : 12)
 guard AXIsProcessTrusted() else { fail("accessibility_required") }
-let apps = NSRunningApplication.runningApplications(withBundleIdentifier: "com.openai.sky.dive")
+let running = NSRunningApplication.runningApplications(withBundleIdentifier: skydiveID)
+let launchedHere = running.isEmpty && mayStart
+let apps = launchedHere ? [launchSkydive()] : running
 guard apps.count == 1 else { fail("skydive_unavailable") }
 let root = AXUIElementCreateApplication(apps[0].processIdentifier)
 AXUIElementSetMessagingTimeout(root, 0.5)
@@ -32,8 +35,13 @@ func controls() -> [AX] {
     guard matches.count == 1 else { fail("no_unique_launcher") }
     return walk(matches[0])
 }
+func instructionFields() -> [AX] {
+    let panels = windows().filter { str($0,"AXTitle") == "Skydive Launcher" }
+    guard panels.count == 1 else { return [] }
+    return walk(panels[0]).filter { str($0,"AXRole") == "AXTextArea" && str($0,"AXDescription") == "Instructions" }
+}
 func field() -> AX {
-    let fields = controls().filter { str($0,"AXRole") == "AXTextArea" && str($0,"AXDescription") == "Instructions" }
+    let fields = instructionFields()
     guard fields.count == 1 else { fail("no_unique_field") }
     return fields[0]
 }
@@ -67,6 +75,7 @@ struct NativeComposer: Composer {
 }
 
 let composer = NativeComposer()
+if mayStart { preparePanel(launchedHere: launchedHere) }
 switch action {
 case "observe":
     observePanel()
@@ -75,11 +84,6 @@ case "submit", "draft":
     submit(automatic: action == "submit")
     exit(0)
 case "open":
-    if enabled("Show Composer") == true, enabled("Stop Skydive") == false,
-       enabled("Start Voice") == true, let show = menu("Show Composer") {
-        press(show)
-        usleep(1600000)
-    }
     guard composer.snapshot().ready else { fail("not_ready") }
 case "sample":
     let result = stage(composer)

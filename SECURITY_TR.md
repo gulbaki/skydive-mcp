@@ -16,7 +16,7 @@ Sunucu içerik denetleyicisi değildir. AX okumaları ve tuş gönderimi
 atomik değildir. Aynı anda paneli kullanmayın. Gerekirse Stop'a basın.
 
 Swift flock ile aynı ikilinin eşzamanlı çağrılarını engeller. Varsayılan 12 saniyelik
-alarm ve 14 saniyelik Node zaman aşımı yalnızca köprüyü durdurur. Otomatik gönderimde bu süreler 28 ve 30 saniyedir. Görev
+alarm ve 14 saniyelik Node zaman aşımı yalnızca köprüyü durdurur. Oturum başlatma ve taslak için 34 ve 36, otomatik gönderimde 50 ve 52 saniyedir. Görev
 devam edebilir. MCP rezervasyonu yalnızca aynı kurulumdaki MCP süreçlerini
 kapsar. Doğrudan CLI, ayrı kurulum ve insan etkileşimleri buna dahil değildir.
 Etkin görev varken .build dizinini silmeyin ve --release çalıştırmayın.

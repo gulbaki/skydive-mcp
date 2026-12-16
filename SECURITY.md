@@ -32,7 +32,8 @@ The timeouts apply to the bridge. A Skydive task can continue after they expire.
 | Operation | Swift alarm | Node.js timeout |
 |---|---:|---:|
 | Default | 12 seconds | 14 seconds |
-| Automatic submission | 28 seconds | 30 seconds |
+| Start session or stage a draft | 34 seconds | 36 seconds |
+| Automatic submission | 50 seconds | 52 seconds |
 
 The MCP reservation covers only MCP processes sharing an installation.
 Direct CLI calls, separate installations, and manual interaction fall outside

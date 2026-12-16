@@ -12,7 +12,11 @@ test('STDIO validation, manual draft and two-client exclusion',async t=>{
   await copyFile('dist/server.js',dir+'/dist/server.js');
   await writeFile(dir+'/.build/skydive',`#!/bin/sh
 case "$1" in
- draft) cat >/dev/null; echo '{"status":"waiting_for_user","event":"draft_verified"}';;
+ draft) if [ "$(cat)" = "startup-test" ]; then
+   echo '{"status":"unknown","reason":"panel_timeout"}'
+   exit 1
+ fi
+ cat >/dev/null; echo '{"status":"waiting_for_user","event":"draft_verified"}';;
  submit) cat >/dev/null; echo '{"status":"unknown","event":"draft_cleared"}';;
  *) echo '{"status":"unknown","ready":true,"stopEnabled":false}';;
 esac`,{mode:0o700});
@@ -27,9 +31,14 @@ esac`,{mode:0o700});
     ['skydive_get_status','skydive_health_check','skydive_start_session','skydive_submit_task']);
   const send=(c,prompt)=>c.callTool({name:'skydive_submit_task',arguments:{prompt}});
   for(const bad of [' ','a\nb','x'.repeat(501)])assert.equal((await send(a,bad)).isError,true);
+  const failed=await send(a,'startup-test');
+  assert.equal(failed.structuredContent.reason,'panel_timeout');
+  assert.equal(failed.structuredContent.reserved,false);
   const draft=await send(a,'test');
   assert.equal(draft.structuredContent.status,'waiting_for_user');
   assert.equal((await send(b,'test')).isError,true);
+  const blocked=await b.callTool({name:'skydive_start_session',arguments:{}});
+  assert.equal(blocked.structuredContent.reason,'reserved');
   assert.equal((await b.callTool({name:'skydive_get_status',arguments:{}})).structuredContent.reserved,true);
   await rm(dir+'/.build/task-active',{recursive:true});
   const calls=await Promise.all([send(b,'test'),send(b,'test')]);

@@ -77,3 +77,14 @@ On farklı hedef, geliştirme boyunca doğrulandı. Kesintisiz 10/10 kanıtlanma
 Yerel deneme için uygun. Gözetimsiz kullanım için önerilmez.
 Üretim npm denetimi bilinen açık bildirmedi. Kaynak taramasında kişisel yol,
 e-posta veya yaygın anahtar kalıbı eşleşmedi.
+
+## MCP üzerinden Skydive başlatma · 16 Aralık 2026
+
+Salt okunur sağlık kontrolü Skydive'ın kapalı olduğunu doğruladı. İlk oturum
+denemesi yazı alanı belirmeden zaman aşımına uğradı. Sınırlı bekleme ve tek
+panel yenilemesi eklenince `skydive_start_session` hazır döndü. Kapanışın hemen
+ardından yapılan bir denemede yazmadan önce `launch_failed` alındı. Ayrı bir
+testte Skydive ve Saat kapalıyken otomatik `skydive_submit_task` çağrısı
+19,62 saniyede taslağın temizlendiğini bildirdi. NSWorkspace, Saat'in 30,01
+saniyede açıldığını ve 31,00 saniyede öne geldiğini doğruladı. Panel 33,96
+saniyede hazırdı. Test Claude yerine SDK istemcisiyle yapıldı.

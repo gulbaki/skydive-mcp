@@ -35,7 +35,20 @@ node Tests/smoke.mjs
 The smoke test checks the panel over a real MCP connection without sending a
 task. An empty, available panel should report `ready=true` and `reserved=false`.
 If you see `accessibility_required`, check the permissions of the app running
-the command. For `skydive_unavailable`, open Skydive in ChatGPT.
+the command. A health check never launches Skydive. If it reports
+`skydive_unavailable`, call `skydive_start_session` after initial setup.
+Both session start and task submission can launch Skydive or reveal its hidden
+panel. No prompt is submitted by session start.
+
+**Voice can briefly start when Skydive opens.** The bridge tries to switch
+a newly launched instance to typing mode. If microphone use is a concern,
+disable Skydive microphone access before launch. Existing voice sessions
+and drafts block submission. If startup fails, inspect the panel and open
+Skydive from ChatGPT. Do not retry an uncertain submission.
+
+To update an existing Git checkout, run `git pull --ff-only && npm run build`
+from the project root, then restart your MCP client. An existing reservation
+survives the update. Verify the previous task before releasing it.
 
 ## Codex
 
@@ -72,8 +85,8 @@ Other clients such as Hermes can use the same `command`, `args`, and `env` value
 
 ## Example session
 
-1. Ask your agent to check the panel with `skydive_health_check`. If Skydive
-   is running but the panel is hidden, `skydive_start_session` can show it.
+1. Ask your agent to check the panel with `skydive_health_check`. Use
+   `skydive_start_session` to open Skydive or reveal its panel.
 2. Ask the agent to bring Clock to the foreground using Skydive. This is the
    `skydive_submit_task` input used in the live test.
 
