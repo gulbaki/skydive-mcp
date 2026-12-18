@@ -51,6 +51,13 @@ CI veya yerel testin eklenmiş olması geçtiği anlamına gelmez. Daha sonra
 kurulumu veya AX izni olmayan bir ortamda kodu derler ve kontrollü testleri
 çalıştırır; gerçek Enter, odak geçişi veya görev tamamlanmasını doğrulamaz.
 
+### Bu turdaki GitHub Actions sonuçları
+
+Kod commit'i `babda8d` için [PR denetimi](https://github.com/gulbaki/skydive-mcp/actions/runs/50321500694)
+ve [dal denetimi](https://github.com/gulbaki/skydive-mcp/actions/runs/50321487801)
+ayrı ayrı 4/4 PASS. Her çalıştırmada Linux Node 22 ve 24 ile macOS 15
+Apple Silicon ve Intel işleri başarılıydı. Bu işler canlı paneli kullanmadı.
+
 ## Gerçek Mac kabulü · 18 Aralık 2026
 
 Başlangıç commit'i `52a6cae5cea37603218c295e6bcf9581ba6cd09d`.
@@ -69,7 +76,6 @@ yapıldı. Canlı çağrılar varsayılan ortak kullanıcı dizinini kullandı.
 | İki kurulum ve yeniden başlatma | PASS | Aynı anda iki manuel istekten yalnız biri yazıldı. Diğeri `operation_busy` aldı. Her iki süreç kapatılınca yeni istemci aynı kimliği ve `waiting_for_user` aşamasını okudu. Canlı test iki SDK istemcisiyle yapıldı. |
 | Yanlış kimlik | PASS | Yanlış UUID ile Stop `task_id_mismatch` döndürdü. Kayıt korundu. Doğru kimlik ve boş panelle yerel bırakma başarılı oldu. |
 | Otomatik Enter | PASS | İlk çağrı `npm run test:live -- --confirm 0`. Saat ve Font Defteri başlangıçta kapalıydı. Saat, teslim girişiminden sonra bağımsız NSWorkspace gözleminde öne geldi. |
-
 | Odak kaybı | PASS | Üç kesinti denemesinde `typing_interrupted` ve `delivery_unknown` görüldü. İlk iki gözlemci odak kanıtı üretemedi. Son denemede 20 UTF-16 birimi sonrası teste özel pencere ön planda, klavye odağında ve düzenleme modundaydı. Kutusu üç saniye boyunca boş kaldı. Yalnız test öneki doğrulanarak temizlendi ve kendi kaydı bırakıldı. |
 | Stop | PASS | Aşağıdaki kontrollü oturumda Stop etkisi gözlendi. Servis sonucu bilinmiyor. |
 | On ardışık hedef sonucu | PASS | Araya başka görev girmeden on ayrı teslim, on bağımsız ön plan doğrulaması. İkinci gözlem ayrı tamamlandı. |
@@ -113,7 +119,7 @@ Bunlar istemci gözlemleridir. Servis çalışma süresi veya faturalama ölçü
 İki uygulama da arka plandayken 25 saniye sonra Saat'i öne getirme isteği
 gönderildi. Alan boşaldı. Aynı Skydive süreç oturumu, yerel kimlik,
 `submitted_unknown`, etkin Stop ve hedefin hâlâ arkada olduğu kontrol edildi.
-8,45. saniyede `confirm_current_session=true` ile Stop çağrıldı.
+8,45 saniye sonra `confirm_current_session=true` ile Stop çağrıldı.
 10,11 saniyede `stop_disabled` ve `stop_requested` gözlendi. 10,34–45,25
 saniye arasındaki 24 kontrolde Saat öne gelmedi. Kayıt korundu ve son
 kontrolden sonra doğru kimlikle bırakıldı. Başarı veya iptal tahmin edilmedi.
