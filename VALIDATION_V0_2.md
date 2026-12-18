@@ -177,3 +177,18 @@ tanıtmamak gerekir.
 
 MCP SDK kilitli sürümü kullanılır; protokolün yeni bir sürümü yalnız sürüm
 metni değiştirilerek desteklenmiş sayılmaz.
+
+## npm paketi · 18 Aralık 2026
+
+- Temiz kurulumda `npm test` başarılı. 81 durum birleşimi, yazma
+  belirsizliği, 3 native ve 18 MCP testi geçti.
+- `npm run pack:mac` yalnızca dağıtım dosyalarını içeren sekiz dosyalık
+  arşiv oluşturdu. Arşivden çıkarılan Swift köprüsünün arm64 ve x86_64
+  dilimleri, ad hoc imzası ve çalıştırma izinleri doğrulandı.
+- Yerel arşiv doğrudan komut yolu olarak çalıştırılamadı. Temiz önbellekle
+  `npx -y --package=<arşiv.tgz> skydive-mcp` üzerinden resmî SDK bağlandı.
+  Sürüm 0.2.0-alpha.1, beş araç, automatic=false, reserved=false,
+  ready=false, stopEnabled=false. Panel hazır olmadığı için yeni görev
+  gönderilmedi. Yukarıdaki kesintisiz seri ve istemci sınırlamaları sürüyor.
+- `npm publish <arşiv.tgz> --access public --tag latest --dry-run` başarılı.
+  Bu prova kayıt defterinden kurulum veya gerçek yayın kanıtı değildir.

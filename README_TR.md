@@ -13,7 +13,31 @@ kanıtlamaz. Önceki canlı test sonuçları v0.1.0-alpha sürümüne aittir.
 
 [Gerçek testler](VALIDATION_TR.md) · [Fizibilite](FEASIBILITY_TR.md) · [Mimari](ARCHITECTURE_TR.md) · [Güvenlik](SECURITY_TR.md)
 
-## Kurulum
+## Tek komutla kurulum
+
+İngilizce Skydive, aşağıdaki izinler, Node.js 22+ ve npm gerekir. Paket
+npm’de yayımlandıktan sonra istemcinize uygun tek komutu çalıştırın.
+
+**Claude Code**
+```sh
+claude mcp add --scope user skydive -- npx -y @gulbaki/skydive-mcp@latest
+```
+
+**Codex**
+```sh
+codex mcp add skydive -- npx -y @gulbaki/skydive-mcp@latest
+```
+
+İstemciyi yeniden başlatıp `skydive_health_check` çağırmasını isteyin.
+Claude Desktop ayarları ayrıdır. Mevcut kaydı değiştirmeden önce etkin işi
+bitirin ve varsa görev kaydını eski kurulumda güvenle bırakın. v0.1 ile
+v0.2’yi birlikte çalıştırmayın. Güncelleme için istemciyi yeniden başlatın.
+Sürümü sabitlemek için `@latest` yerine `@0.2.0-alpha.1` kullanın.
+Evrensel Swift köprüsü (macOS 14+, arm64 ve x86_64) ad hoc imzalıdır.
+Apple noter onayı yoktur. macOS engellerse kaynaktan derleyin.
+Skydive’ın da Mac’inizi desteklemesi gerekir.
+
+## Kaynak koddan kurulum
 
 Skydive'ın desteklediği bir Mac, Xcode Command Line Tools, Node.js 22 veya
 yenisi ve npm gerekir. Derleme mevcut Mac'in işlemci mimarisini kullanır.

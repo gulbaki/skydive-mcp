@@ -6,6 +6,7 @@
   "type":"module",
   "engines": {"node": ">=22"},
   "scripts": {
+    "pack:mac": "npm run build:server && node scripts/pack.mjs",
     "build": "npm run build:native && npm run build:server",
     "build:native": "make",
     "build:server": "tsc",

@@ -16,7 +16,30 @@ installed Skydive version. The earlier live results belong to v0.1.0-alpha.
 
 [Test results](VALIDATION.md) · [Feasibility](FEASIBILITY.md) · [Architecture](ARCHITECTURE.md) · [Security](SECURITY.md)
 
-## Installation
+## One-command setup
+
+With English Skydive, the permissions below, Node.js 22+ and npm, run one
+command for your client once the package is published on npm.
+
+**Claude Code**
+```sh
+claude mcp add --scope user skydive -- npx -y @gulbaki/skydive-mcp@latest
+```
+
+**Codex**
+```sh
+codex mcp add skydive -- npx -y @gulbaki/skydive-mcp@latest
+```
+
+Restart your client and request `skydive_health_check`. Claude Desktop has
+separate settings. Before replacing an existing entry, finish active work
+and resolve any reservation in the old installation. Never run v0.1 alongside v0.2.
+Restart to resolve `@latest` again or pin `@0.2.0-alpha.1` for a fixed version.
+The bundled universal Swift helper (macOS 14+, arm64 and x86_64) is ad hoc
+signed without Apple notarization. If macOS blocks it, build from source.
+Skydive itself must support your Mac.
+
+## Installation from source
 
 You’ll need a Mac supported by Skydive, Xcode Command Line Tools, Node.js 22
 or newer, npm, and access to Skydive. The build targets the host architecture;
