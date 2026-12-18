@@ -75,7 +75,7 @@ async function fixture(t, options = {}) {
   }
   async function cli(args, index = 0) {
     try {
-      const result = await execute(process.execPath, [join(installs[index],'dist','server.js'),...args], {env,timeout:5000});
+      const result = await execute(process.execPath, [join(installs[index],'dist','server.js'),...args], {env,timeout:18000});
       return {code:0,...JSON.parse(result.stdout)};
     } catch (error) {
       if (!error.stdout) throw error;
@@ -239,6 +239,13 @@ test('legacy reservations and corrupt metadata require explicit local recovery',
   assert.equal((await f.cli(['--reservation'])).legacy_reserved,true);
   assert.equal((await f.cli(['--release-legacy'])).event,'reservation_released');
   await mkdir(join(f.state,'task-active'),{mode:0o700});
+  const gate=join(f.state,'operation-active');
+  await writeFile(gate,JSON.stringify({pid:process.pid,token:randomUUID()}),{mode:0o600});
+  const publishing=(await status(client)).structuredContent;
+  assert.equal(publishing.reserved,true);
+  assert.equal(publishing.operation_busy,true);
+  assert.equal(publishing.reservation_corrupt,undefined);
+  await rm(gate);
   const broken=(await status(client)).structuredContent;
   assert.equal(broken.reservation_corrupt,true);
   assert.equal((await send(client,'test')).structuredContent.reason,'reserved');

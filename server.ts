@@ -20,16 +20,20 @@ const outputSchema = nativeStateSchema.extend({
 });
 
 async function data(state: NativeState) {
-  const reservation = await store.reservation();
+  let reservation = await store.reservation();
+  // A competing writer may be between mkdir and task.json publication
+  // (or between unlink and rmdir). Never advise recovery mid-operation.
+  const busy = await store.operationBusy();
+  if (reservation.corrupt && !busy) reservation = await store.reservation();
   const legacy = await store.legacyReserved();
   return {
     ...state, reserved: reservation.reserved || legacy, automatic,
     ...(reservation.metadata ? {
       task_id: reservation.metadata.task_id, created_at: reservation.metadata.created_at, phase: reservation.metadata.phase
     } : {}),
-    ...(reservation.corrupt ? { reservation_corrupt: true } : {}),
+    ...(reservation.corrupt && !busy ? { reservation_corrupt: true } : {}),
     ...(legacy ? { legacy_reserved: true } : {}),
-    operation_busy: await store.operationBusy()
+    operation_busy: busy
   };
 }
 

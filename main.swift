@@ -2,6 +2,9 @@ import Cocoa
 
 typealias AX = AXUIElement
 var mutationPossible = false
+// Launch and panel transitions can temporarily stall the AX server. Keep
+// the longer read budget local to startup, never the typing/Return path.
+var startupReadDeadline: TimeInterval = 0
 func emit(_ object: [String: Any]) {
     guard var data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]) else { exit(2) }
     data.append(0x0a)
@@ -13,9 +16,17 @@ func fail(_ reason: String) -> Never {
 }
 func attr(_ element: AX, _ key: String) -> CFTypeRef? {
     var value: CFTypeRef?
-    switch AXUIElementCopyAttributeValue(element, key as CFString, &value) {
+    let result = readAXAttribute({
+        value = nil
+        return AXUIElementCopyAttributeValue(element, key as CFString, &value)
+    }, pause: { pauseUI(startupReadDeadline > 0 ? 0.45 : 0.12) }, startupPending: {
+        ProcessInfo.processInfo.systemUptime < startupReadDeadline
+    })
+    switch result {
     case .success: return value
     case .attributeUnsupported, .noValue: return nil
+    case .cannotComplete: fail("ax_read_timeout")
+    case .invalidUIElement: fail("ax_element_changed")
     default: fail("ax_read_failed")
     }
 }
@@ -51,8 +62,10 @@ guard ["status", "open", "sample", "stop", "hide", "draft", "submit", "observe"]
 let mayStart = ["open", "draft", "submit"].contains(action)
 alarm(mayStart ? (action == "submit" ? 50 : 34) : 12)
 let submittedPrompt = ["draft", "submit"].contains(action) ? readPrompt() : nil
-let lock = acquireBridgeLock()
+// Check permission before touching the state directory so a sandboxed caller
+// sees the missing AX permission even if it also lacks lock-file access.
 guard AXIsProcessTrusted() else { fail("accessibility_required") }
+let lock = acquireBridgeLock()
 let running = NSRunningApplication.runningApplications(withBundleIdentifier: skydiveID)
 let launchedHere = running.isEmpty && mayStart
 let apps = launchedHere ? [launchSkydive()] : running

@@ -1,4 +1,17 @@
 import Foundation
+import ApplicationServices
+
+// Never repeat an AX action or a key event. Only a timed-out observation can
+// be retried, and a persistent error must not become an empty field.
+func readAXAttribute(_ read: () -> AXError, pause: () -> Void, startupPending: () -> Bool = { false }) -> AXError {
+    var result = read()
+    for attempt in 0..<48 {
+        guard result == .cannotComplete, attempt < 2 || startupPending() else { break }
+        pause()
+        result = read()
+    }
+    return result
+}
 
 // Keep the native CLI's policy in sync with the MCP schema. Format characters
 // such as the zero-width joiner are valid parts of emoji; C0/C1 controls and

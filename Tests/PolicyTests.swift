@@ -1,4 +1,5 @@
 import Foundation
+import ApplicationServices
 
 final class Mock: Composer {
     var state = Snapshot(canStop: false, voiceOff: true, empty: true, visible: true)
@@ -15,6 +16,23 @@ final class Mock: Composer {
 @main
 struct Tests {
     static func main() {
+        for (responses, expected, pauses) in [
+            ([AXError.cannotComplete, .cannotComplete, .success], AXError.success, 2),
+            ([AXError.cannotComplete, .cannotComplete, .cannotComplete], .cannotComplete, 2),
+            ([AXError.invalidUIElement], .invalidUIElement, 0),
+            ([AXError.apiDisabled], .apiDisabled, 0)
+        ] {
+            var queue = responses
+            var waits = 0
+            let result = readAXAttribute({ queue.removeFirst() }, pause: { waits += 1 })
+            precondition(result == expected && waits == pauses && queue.isEmpty)
+        }
+        var reads = 0
+        let afterLaunch = readAXAttribute({
+            reads += 1
+            return reads == 5 ? .success : .cannotComplete
+        }, pause: {}, startupPending: { true })
+        precondition(afterLaunch == .success && reads == 5)
         let longGrapheme = "a" + String(repeating: "\u{0301}", count: 45)
         let valid = ["Türkçe: ı İ ğ Ğ ş Ş ç ö ü", "👨‍👩‍👧‍👦 ve 🇹🇷", longGrapheme,
                      String(repeating: "x", count: 500), String(repeating: "😀", count: 250)]

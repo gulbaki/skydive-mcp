@@ -9,7 +9,7 @@ async function runner(t, body, options={}) {
   const dir=await mkdtemp(join(tmpdir(),'skydive-bridge-'));
   const binary=join(dir,'helper.mjs');
   const pid=join(dir,'pid');
-  await writeFile(binary,`#!${process.execPath}\n${body}`,{mode:0o700});
+  await writeFile(binary,body.startsWith('#!') ? body : `#!${process.execPath}\n${body}`,{mode:0o700});
   const bridge=new BridgeRunner(binary,{...process.env,TEST_PID:pid},options);
   t.after(async()=>{await bridge.close();await rm(dir,{recursive:true,force:true});});
   return {bridge,pid};
@@ -17,10 +17,18 @@ async function runner(t, body, options={}) {
 const hang="import {writeFileSync} from 'node:fs'; writeFileSync(process.env.TEST_PID,String(process.pid)); process.on('SIGTERM',()=>{}); setInterval(()=>{},1000);";
 
 test('bridge deadline escalates to SIGKILL and reports uncertainty without retry',async t=>{
-  const {bridge,pid}=await runner(t,hang,{timeouts:{submit:250},killGraceMs:30});
+  // Avoid loading a second Node runtime on a cold, busy Mac. Install the
+  // TERM handler before publishing the PID, and keep the deadline bounded.
+  const {bridge,pid}=await runner(t,`#!/bin/sh
+trap 'echo received > "$TEST_PID.term"' TERM
+echo $$ > "$TEST_PID"
+while :; do sleep 0.02; done
+`,{timeouts:{submit:1000},killGraceMs:250});
+
   const outcome=await bridge.run('submit','private prompt');
   assert.equal(outcome.state.reason,'bridge_timeout');
   assert.equal(outcome.safeToRelease,false);
+  assert.equal((await readFile(pid+'.term','utf8')).trim(),'received');
   const childPid=Number(await readFile(pid,'utf8'));
   assert.throws(()=>process.kill(childPid,0),{code:'ESRCH'});
 });

@@ -72,7 +72,17 @@ func launchSkydive() -> NSRunningApplication {
 func preparePanel(launchedHere: Bool) {
     var policy = StartupPolicy(launchedHere: launchedHere)
     var missingSince: TimeInterval?
-    let deadline = ProcessInfo.processInfo.systemUptime + 18
+    let deadline = ProcessInfo.processInfo.systemUptime + 22
+    startupReadDeadline = deadline
+    defer { startupReadDeadline = 0 }
+    if launchedHere {
+        // Let Launch Services finish before walking the dynamic AX menu.
+        while !apps[0].isFinishedLaunching && ProcessInfo.processInfo.systemUptime < deadline {
+            ensureTarget()
+            pauseUI(0.2)
+        }
+        pauseUI(0.5)
+    }
     while ProcessInfo.processInfo.systemUptime < deadline {
         ensureTarget()
         let canMute = enabled("Stop Voice") == true

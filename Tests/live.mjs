@@ -1,4 +1,5 @@
 // Explicit, one-shot macOS integration test. Never retry ambiguous delivery.
+import {observe} from './observation.mjs';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 import {execFileSync} from 'node:child_process';
@@ -18,7 +19,7 @@ const call = async (tool,args={}) => {
   assert(result.structuredContent);
   return result.structuredContent;
 };
-const check = name => JSON.parse(execFileSync('/usr/bin/osascript',['-l','JavaScript','Tests/foreground.js',name],{encoding:'utf8',timeout:3000}))[0];
+const check = name => JSON.parse(execFileSync('/usr/bin/osascript',['-l','JavaScript','Tests/foreground.js',name],{encoding:'utf8',timeout:10000}))[0];
 await c.connect(new StdioClientTransport({command:process.execPath,args:['dist/server.js'],env:{
   SKYDIVE_AUTO:'1',
   ...(process.env.SKYDIVE_STATE_DIR ? {SKYDIVE_STATE_DIR:process.env.SKYDIVE_STATE_DIR} : {})
@@ -29,7 +30,7 @@ async function trial(i) {
   const before=check(name);
   assert.notEqual(before,'front');
   const s=await call('health_check');
-  assert(s.ready && s.automatic && !s.reserved);
+  assert(s.ready && s.stopEnabled===false && !s.operation_busy && s.automatic && !s.reserved);
   const start=performance.now();
   const elapsed=()=>Math.round(performance.now()-start);
   const prompt='Bring macOS '+name.split('/').at(-1)+' to the foreground. Do nothing else.';
@@ -39,17 +40,24 @@ async function trial(i) {
   assert.match(delivery.task_id ?? '', /^[0-9a-f-]{36}$/i);
   let seen,active,idle,last,stable=0;
   while(elapsed()<105000) {
-    const observed=check(name);
+    const observed=observe(()=>check(name));
+    const observedAt=elapsed();
+    if(observed===null) {
+      console.log(observedAt,'observer_timeout');
+      stable=0;
+      continue;
+    }
     const state=await call('get_status');
     const now=elapsed();
-    if(observed==='front'||(observed==='open'&&before==='closed')) seen??=now;
+    if(observed==='front') seen??=observedAt;
+    assert.equal(state.task_id,delivery.task_id,'Reservation changed during live test');
     if(state.stopEnabled) active??=now;
     if(active && state.ready) idle??=now;
     if(last!==observed+state.ready+state.stopEnabled){
       console.log(now,observed,state.ready,state.stopEnabled);
       last=observed+state.ready+state.stopEnabled;
     }
-    if(state.ready && state.reserved && seen && observed!=='closed') stable++;
+    if(state.ready && state.stopEnabled===false && !state.operation_busy && state.reserved && seen && observed!=='closed') stable++;
     else stable=0;
     if(stable>=3){
       console.log(JSON.stringify({name,before,seen,active,idle,elapsed:elapsed()}));
