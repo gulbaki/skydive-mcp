@@ -37,10 +37,14 @@ uygulamanın güvenlik garantisi değildir.
 - Gerçek panel sağlık kontrolü: `npm run smoke` — kullanıcının Mac'inde.
 - Gerçek tek görev deneyi: `npm run test:live -- --confirm 0` — kullanıcının Mac'inde.
 
-Swift derlemesi ve üç native kilit/girdi testi macOS'ta henüz doğrulanmadı.
-Yukarıdaki 17 başarılı test, yerel Linux çalıştırmasının sonucudur. GitHub'a
-aktarılan değişikliklerin CI sonucu, ilgili commit'in Actions kaydından
-ayrıca doğrulanmalıdır.
+GitHub'a gönderilen `b57191ff09a195eb06311440ed2403f6a30fc427` commit'inin
+[CI çalıştırması](https://github.com/gulbaki/skydive-mcp/actions/runs/50314046194)
+4/4 başarılı iş ile tamamlandı. Linux'ta Node 22 ve 24 ayrı ayrı 17/17 MCP
+testini geçti. macOS'ta `arm64-apple-macosx14.0` ve `x86_64-apple-macosx14.0`
+hedefleri derlendi; her iki işte 81 durum birleşimi ve yazma belirsizliği
+kontrolü, 3/3 native kilit/girdi testi ve 17/17 MCP testi geçti. Atlanan native
+veya MCP testi yoktu. Bunlar gerçek Skydive paneliyle yapılan kabul testi
+değildir; aşağıdaki kullanıcı Mac'i adımları halen bekler.
 
 CI veya yerel testin eklenmiş olması geçtiği anlamına gelmez. Daha sonra
 çalıştırılacak CI'ın commit kimliğini ve sonucunu kontrol edin. CI, ChatGPT/Skydive
