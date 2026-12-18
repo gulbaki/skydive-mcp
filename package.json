@@ -1,10 +1,22 @@
 {
   "name":"skydive-local-mcp",
-  "version":"0.1.0-alpha",
+  "version":"0.2.0-alpha.1",
   "private":true,
   "license":"MIT",
   "type":"module",
-  "scripts":{"build":"make && tsc","test":"npm run build && make test && node --test Tests/*.test.mjs"},
-  "dependencies":{"@modelcontextprotocol/sdk":"^1.25.0","zod":"^4.0.0"},
-  "devDependencies":{"typescript":"^5.9.3","@types/node":"^24.0.0"}
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "pack:mac": "npm run build:server && node scripts/pack.mjs",
+    "build": "npm run build:native && npm run build:server",
+    "build:native": "make",
+    "build:server": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && npm run test:native && node --test Tests/*.test.mjs",
+    "test:native": "make test",
+    "test:server": "npm run build:server && node --test Tests/*.test.mjs",
+    "smoke": "node Tests/smoke.mjs",
+    "test:live": "node Tests/live.mjs"
+  },
+  "dependencies":{"@modelcontextprotocol/sdk":"1.32.2","zod":"4.6.7"},
+  "devDependencies":{"typescript":"5.9.3","@types/node":"24.19.5"}
 }

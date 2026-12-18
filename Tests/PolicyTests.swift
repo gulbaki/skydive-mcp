@@ -1,3 +1,6 @@
+import Foundation
+import ApplicationServices
+
 final class Mock: Composer {
     var state = Snapshot(canStop: false, voiceOff: true, empty: true, visible: true)
     var writes = 0
@@ -13,6 +16,40 @@ final class Mock: Composer {
 @main
 struct Tests {
     static func main() {
+        for (responses, expected, pauses) in [
+            ([AXError.cannotComplete, .cannotComplete, .success], AXError.success, 2),
+            ([AXError.cannotComplete, .cannotComplete, .cannotComplete], .cannotComplete, 2),
+            ([AXError.invalidUIElement], .invalidUIElement, 0),
+            ([AXError.apiDisabled], .apiDisabled, 0)
+        ] {
+            var queue = responses
+            var waits = 0
+            let result = readAXAttribute({ queue.removeFirst() }, pause: { waits += 1 })
+            precondition(result == expected && waits == pauses && queue.isEmpty)
+        }
+        var reads = 0
+        let afterLaunch = readAXAttribute({
+            reads += 1
+            return reads == 5 ? .success : .cannotComplete
+        }, pause: {}, startupPending: { true })
+        precondition(afterLaunch == .success && reads == 5)
+        let longGrapheme = "a" + String(repeating: "\u{0301}", count: 45)
+        let valid = ["Türkçe: ı İ ğ Ğ ş Ş ç ö ü", "👨‍👩‍👧‍👦 ve 🇹🇷", longGrapheme,
+                     String(repeating: "x", count: 500), String(repeating: "😀", count: 250)]
+        for text in valid {
+            precondition(validatedPrompt(Data(text.utf8)) == text)
+            let chunks = keyboardChunks(text)
+            precondition(chunks.joined() == text)
+            precondition(chunks.allSatisfy { !$0.isEmpty && $0.utf16.count <= 20 })
+        }
+        for text in ["", " \t ", "a\nb", "a\rb", "a\0b", "a\u{0085}b", "a\u{2028}b", "a\u{2029}b",
+                     String(repeating: "x", count: 501), String(repeating: "😀", count: 251)] {
+            precondition(validatedPrompt(Data(text.utf8)) == nil)
+        }
+        precondition(validatedPrompt(Data([0xff, 0xfe])) == nil)
+        precondition(validatedPrompt(Data(repeating: 0x61, count: 2001)) == nil)
+        precondition(keyboardChunks("").isEmpty)
+        precondition(keyboardChunks("a😀b", maximumUnits: 2) == ["a", "😀", "b"])
         let values: [Bool?] = [true, false, nil]
         for stop in values {
             for voice in values {
@@ -52,5 +89,6 @@ struct Tests {
         precondition(cold.next(Mock().snapshot(), canShow: false, canMute: false) == .ready)
         print("Startup, voice, draft and refresh checks passed")
         print("81 state combinations and write uncertainty passed")
+        print("Bounded input, Turkish, ZWJ emoji and long-grapheme chunking passed")
     }
 }
