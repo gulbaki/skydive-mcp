@@ -1,4 +1,4 @@
-# Skydive Local MCP · v0.1.0-alpha
+# Skydive Local MCP · v0.2.0-alpha.1
 
 [English](README.md) · **Türkçe**
 
@@ -7,12 +7,18 @@ Yerel STDIO sunucusu, macOS'taki Skydive paneline tek bir istek yazar.
 Deneysel otomatik mod yalnızca güvenilir bir istemci için açıkça etkinleştirilmelidir.
 Bu proje bağımsızdır ve Skydive'ın İngilizce arayüzüne bağlıdır.
 
+Bu sürüm gözetimli kullanım için sağlamlaştırma adayıdır. Derleme ve sahte
+köprü testleri, kurulu Skydive sürümünüzde otomatik Enter'ın çalıştığını
+kanıtlamaz. Önceki canlı test sonuçları v0.1.0-alpha sürümüne aittir.
+
 [Gerçek testler](VALIDATION_TR.md) · [Fizibilite](FEASIBILITY_TR.md) · [Mimari](ARCHITECTURE_TR.md) · [Güvenlik](SECURITY_TR.md)
 
 ## Kurulum
 
-Apple Silicon, Xcode Command Line Tools, Node.js ve npm gerekir.
-Test ortamı macOS 27.2.1, Swift 5.10 ve Node 26.5 idi.
+Skydive'ın desteklediği bir Mac, Xcode Command Line Tools, Node.js 22 veya
+yenisi ve npm gerekir. Derleme mevcut Mac'in işlemci mimarisini kullanır.
+Intel için derleme yapılabilmesi Skydive'ın o cihazı desteklediği anlamına
+gelmez. Önceki canlı ortam [test raporunda](VALIDATION_TR.md) kayıtlıdır.
 [Skydive kurulumunu](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac)
 tamamlayın. ChatGPT içinden Skydive'ı açın. Sistem Ayarları → Gizlilik
 ve Güvenlik bölümünde Skydive'ın ekran kaydı ve aygıt denetimi izinlerini,
@@ -40,8 +46,10 @@ açılıştan önce Skydive mikrofon iznini kapatın. Mevcut sesli oturum veya
 taslak gönderimi engeller. Başlatma başarısızsa paneli kontrol edin ve
 Skydive'ı ChatGPT'den açın. Teslimi belirsiz isteği tekrar göndermeyin.
 
-Güncellemek için proje kökünde `git pull --ff-only && npm run build`
-çalıştırın ve MCP istemcisini yeniden başlatın. Mevcut kilit korunur.
+Güncellemek için MCP istemcilerini durdurun ve proje kökünde
+`git pull --ff-only && npm ci --ignore-scripts && npm run build` çalıştırın.
+Aynı masaüstünü yöneten tüm kurulumları yükseltip istemcileri yeniden başlatın;
+eski sunucular yeni ortak kilidi kullanmaz. Mevcut kayıt korunur.
 Kilidi bırakmadan önce önceki görevin bittiğini doğrulayın.
 
 ## Codex
@@ -90,8 +98,55 @@ Hermes gibi diğer istemcilerde aynı command, args ve env değerlerini kullanı
    gelirse tekrar Enter'a basmayın. Saat'in öne geldiğini kontrol edin.
 4. skydive_get_status ile paneli denetleyin. Görevin gerçekten bittiğini
    ayrıca doğrulayın. Panel boş ve Stop pasif olduğunda kilidi yerel olarak
-   `node dist/server.js --release` ile bırakın. Bu komut görevi iptal etmez.
+   `node dist/server.js --release <task_id>` ile bırakın. Görev gönderiminden
+   dönen kimliği kullanın. Bu komut görevi iptal etmez. Mevcut kaydı görmek
+   için `node dist/server.js --reservation` çalıştırın.
 5. İkinci örnek olarak “Skydive ile yalnızca Font Book'u öne getir” deyin.
+
+## Araçlar ve hata sonrası toparlanma
+
+| Araç | Davranış |
+|---|---|
+| `skydive_health_check` | Paneli ve görev kaydını okur; Skydive'ı açmaz. |
+| `skydive_get_status` | Aynı gözlemleri ve yerel görev kimliğini döndürür; işin bittiğini varsaymaz. |
+| `skydive_start_session` | Paneli açar veya gösterir; başka işlem ya da görev kaydı varken engellenir. |
+| `skydive_submit_task` | Tek isteği hazırlar ve yerel `task_id` döndürür; otomatik mod ayrıca açılır. |
+| `skydive_stop_task` | Eşleşen `task_id` ve `confirm_current_session: true` ile mevcut Skydive oturumuna Stop gönderir. |
+
+Görev kimliği bu köprüye aittir. Skydive arayüzü gerçek servis görev kimliğini
+sunmaz. Stop mevcut oturumu etkileyebilir; onaylamadan önce paneli kontrol
+edin. `stop_disabled` yalnızca gözlemdir, iptal kanıtı değildir. Stop sonrasında
+görev kaydı tutulur.
+
+Kayıtlar artık `~/Library/Application Support/skydive-mcp` altında tutulur.
+Aynı macOS kullanıcısının farklı kurulumları bu dizini paylaşır. MCP yeniden
+başlatılsa veya `.build` yeniden derlense de kayıt korunur. İstek metni bu
+dosyalara yazılmaz. Yalıtılmış test için `SKYDIVE_STATE_DIR` ile mutlak ve
+yalnızca kullanıcıya açık bir dizin seçilebilir; aynı Skydive oturumunu yöneten
+tüm istemciler aynı dizini kullanmalıdır.
+
+Eski `.build/task-active` varsa önce önceki görevi inceleyin. Panel boş ve
+Stop pasifken `node dist/server.js --release-legacy` çalıştırın. Komut paneli
+kontrol eder ve yeni ortak görev kaydını silmez. Sunucu çöktükten sonra işlem
+kilidi kalırsa `node dist/server.js --recover-operation` kullanılabilir.
+Kayıtlı sahip süreç kapanmış ve panel boşta olmalıdır; görev kaydı tutulur.
+`--release-corrupt`, aynı panel kontrolünden sonra eksik/bozuk görev
+metadatasını kurtarabilir; geçerli kimlik veya tanımadığı dosya varsa reddeder.
+İşlem sahipliği eksik/bozuksa veya kurtarma işareti yarıda kalmışsa tüm
+istemcileri durdurup yerel inceleme gerekir; otomatik kilit silinmez.
+
+## Geliştirme testleri
+
+`npm run test:server`, MCP katmanını sahte köprüyle Linux veya macOS'ta test
+eder. `npm test`, macOS'ta Swift derlemesini ve politika testlerini de çalıştırır.
+GitHub Actions bu kontrolleri ve arm64/Intel derlemelerini tanımlar. Bu testler
+Skydive'ı açmaz veya gerçek masaüstü görevi göndermez.
+
+Tek bir canlı test için Saat uygulamasını kapatın ya da arka plana alın ve
+Mac'te `npm run test:live -- --confirm 0` çalıştırın. Test gerçek bir görev
+gönderir; hedef uygulamayı bağımsız olarak kontrol eder ve üç boşta panel
+gözleminden sonra yalnızca kendi görev kaydını bırakır. Belirsiz sonuçta
+tekrar denemeden durur. Kalan kabul adımları [v0.2 raporundadır](VALIDATION_V0_2.md).
 
 ## Bilinen kısıtlamalar
 
@@ -101,13 +156,15 @@ Hermes gibi diğer istemcilerde aynı command, args ve env değerlerini kullanı
   geçerseniz kısmi metin kalabilir. Göndermeden önce kontrol edin.
 - status=unknown belirsiz sonuçtur. ready, Stop ve draft_cleared kesin
   tamamlanma veya iptal kanıtı sağlamaz. Belirsiz isteği tekrar göndermeyin.
-- Kilit aynı dizindeki istemcileri kapsar. Süre aşımı Skydive'ı durdurmaz.
+- Görev kilidi aynı kullanıcı durum dizinini kullanan istemcileri kapsar.
+  Süre aşımı Skydive'ı durdurmaz.
   Stop'u kullanın veya bir saniye içinde iki kez Esc'ye basın.
   [Skydive kılavuzu](https://learn.chatgpt.com/docs/features/skydive)
-- İptal, geri bildirim ve oturumu kapatma MCP aracı yoktur. Onaylar kullanıcıya
+- Stop aracı vardır; servis görev sonucunu okuma, geri bildirim ve oturumu
+  kapatma aracı yoktur. Onaylar kullanıcıya
   aittir. Skydive ekran içeriğini işleyebilir ve kota tüketir.
 - Claude Code ve Hermes örnekleri gerçek istemcilerde doğrulanmadı.
-  Tests/live.mjs canlı görev gönderir ve yalnız kontrollü test için tasarlanmıştır.
+  Tests/live.mjs canlı görev gönderir; `--confirm` ve açık uygulama indeksi gerekir.
 
 ## Lisans
 

@@ -1,13 +1,27 @@
-SWIFTC = swiftc -target arm64-apple-macosx14.0 -module-cache-path .build/cache
+SWIFTC ?= swiftc
+TARGET ?= $(shell uname -m)-apple-macosx14.0
+SWIFTFLAGS ?= -target $(TARGET) -module-cache-path .build/cache
 
-.build/skydive: main.swift Policy.swift Submission.swift Startup.swift
+.build/skydive: main.swift Policy.swift Submission.swift Startup.swift LocalState.swift
 	mkdir -p .build
-	$(SWIFTC) $^ -o $@
+	$(SWIFTC) $(SWIFTFLAGS) $^ -o $@
 
-.PHONY: test smoke
-test: .build/skydive
-	$(SWIFTC) Policy.swift Tests/PolicyTests.swift -o .build/tests
-	.build/tests
+.build/policy-tests: Policy.swift Tests/PolicyTests.swift
+	mkdir -p .build
+	$(SWIFTC) $(SWIFTFLAGS) $^ -o $@
+
+.build/native-harness: Policy.swift LocalState.swift Tests/NativeHarness.swift
+	mkdir -p .build
+	$(SWIFTC) $(SWIFTFLAGS) $^ -o $@
+
+.PHONY: test test-policy test-native smoke
+test-policy: .build/policy-tests
+	.build/policy-tests
+
+test-native: .build/native-harness
+	node --test Tests/native.mjs
+
+test: .build/skydive test-policy test-native
 	.build/skydive invalid | grep -q invalid_command
 
 smoke: .build/skydive

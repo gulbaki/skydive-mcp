@@ -26,7 +26,8 @@ change between them. Avoid using the panel while the bridge is typing. Use
 
 ## Locks and timeouts
 
-Swift uses `flock` to prevent concurrent invocations of the same binary.
+Swift uses `flock` on a stable per-user `bridge.lock` file to prevent
+concurrent native invocations across installations using the same state directory.
 The timeouts apply to the bridge. A Skydive task can continue after they expire.
 
 | Operation | Swift alarm | Node.js timeout |
@@ -35,11 +36,27 @@ The timeouts apply to the bridge. A Skydive task can continue after they expire.
 | Start session or stage a draft | 34 seconds | 36 seconds |
 | Automatic submission | 50 seconds | 52 seconds |
 
-The MCP reservation covers only MCP processes sharing an installation.
-Direct CLI calls, separate installations, and manual interaction fall outside
-that reservation. **Never delete `.build` or run `--release` while a task is active.**
+The MCP reservation covers MCP processes sharing the same private user state
+directory. Upgrade and restart every installation; older servers do not use
+this shared lock. Direct native CLI calls and manual interaction do not honor
+the persistent MCP task reservation. An explicit `SKYDIVE_STATE_DIR` changes
+the lock namespace; do not isolate clients controlling the same desktop.
+Do not remove state files or release a reservation while a task is active.
 
-The Stop control cannot identify a task or establish its outcome. Use the
-experimental CLI `stop` command only in your own session. It could interrupt
-someone else’s work, so the MCP server does not expose it. Do not resubmit
-a request if you are unsure whether it was delivered.
+The state directory must belong to the current user and deny group/other
+access. Symlinked lock files are rejected. Prompts are not persisted. A
+reservation does not expire when the server exits. Local release requires
+the matching task ID plus an empty, idle panel observation under the operation
+gate. Damaged ownership metadata fails closed rather than being guessed.
+
+The Stop control cannot identify a service task or establish its outcome.
+`skydive_stop_task` requires the matching local reservation and explicit
+confirmation of the current session. It can affect whoever is currently using
+that Skydive session. Stop retains the reservation and reports an observation,
+not a terminal cancellation result. Do not resubmit uncertain delivery.
+
+Both launched and already running targets must satisfy the expected signed
+Skydive identity. These checks guard target selection; they do not make UI
+reads and event delivery atomic. The bridge is still an experimental UI
+adapter. Signed/notarized distribution and current-version live testing are
+separate release gates.

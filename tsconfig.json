@@ -3,5 +3,5 @@
     "target":"ES2022", "module":"NodeNext", "strict":true,
     "outDir":"dist", "skipLibCheck":true
   },
-  "include":["server.ts"]
+  "include":["*.ts"]
 }

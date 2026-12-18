@@ -2,6 +2,47 @@ import Cocoa
 import Security
 
 let skydiveID = "com.openai.sky.dive"
+let skydiveIdentity = #"anchor apple generic and identifier "com.openai.sky.dive" and certificate leaf[subject.OU] = "2DC432GLL2""#
+
+func signingRequirement() -> SecRequirement? {
+    var requirement: SecRequirement?
+    guard SecRequirementCreateWithString(skydiveIdentity as CFString, [], &requirement) == errSecSuccess
+    else { return nil }
+    return requirement
+}
+
+// Bundle IDs are self-declared. Validate the running code even when another
+// process launched Skydive, then recheck it immediately before mutations.
+func trustedApplication(_ app: NSRunningApplication) -> Bool {
+    guard !app.isTerminated, app.bundleIdentifier == skydiveID,
+          let requirement = signingRequirement() else { return false }
+    var code: SecCode?
+    let attributes = [kSecGuestAttributePid as String: NSNumber(value: app.processIdentifier)] as CFDictionary
+    guard SecCodeCopyGuestWithAttributes(nil, attributes, [], &code) == errSecSuccess, let code
+    else { return false }
+    return SecCodeCheckValidity(code, [], requirement) == errSecSuccess
+}
+
+// NSWorkspace delivers its completion on a concurrent queue. A run-loop wait
+// alone does not synchronize captured variables between that queue and us.
+private final class LaunchResult: @unchecked Sendable {
+    private let lock = NSLock()
+    private var finished = false
+    private var application: NSRunningApplication?
+
+    func complete(_ app: NSRunningApplication?) {
+        lock.lock()
+        defer { lock.unlock() }
+        application = app
+        finished = true
+    }
+
+    func snapshot() -> (finished: Bool, application: NSRunningApplication?) {
+        lock.lock()
+        defer { lock.unlock() }
+        return (finished, application)
+    }
+}
 
 func launchSkydive() -> NSRunningApplication {
     guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: skydiveID)
@@ -9,23 +50,20 @@ func launchSkydive() -> NSRunningApplication {
 
     // Launch Services may resolve a different app with the same bundle ID.
     var code: SecStaticCode?
-    var requirement: SecRequirement?
-    let identity = #"anchor apple generic and identifier "com.openai.sky.dive" and certificate leaf[subject.OU] = "2DC432GLL2""#
     guard SecStaticCodeCreateWithPath(url as CFURL, [], &code) == errSecSuccess,
-          let code,
-          SecRequirementCreateWithString(identity as CFString, [], &requirement) == errSecSuccess,
+          let code, let requirement = signingRequirement(),
           SecStaticCodeCheckValidity(code, [], requirement) == errSecSuccess
     else { fail("untrusted_skydive") }
 
-    var finished = false
-    var launched: NSRunningApplication?
+    let result = LaunchResult()
+    // A failed/timed-out launch may still have started Skydive or startup voice.
+    mutationPossible = true
     NSWorkspace.shared.openApplication(at: url, configuration: .init()) { app, _ in
-        launched = app
-        finished = true
+        result.complete(app)
     }
     let deadline = ProcessInfo.processInfo.systemUptime + 8
-    while !finished && ProcessInfo.processInfo.systemUptime < deadline { pauseUI(0.05) }
-    guard let launched, launched.bundleIdentifier == skydiveID,
+    while !result.snapshot().finished && ProcessInfo.processInfo.systemUptime < deadline { pauseUI(0.05) }
+    guard let launched = result.snapshot().application, launched.bundleIdentifier == skydiveID,
           launched.bundleURL?.resolvingSymlinksInPath() == url.resolvingSymlinksInPath(),
           !launched.isTerminated else { fail("launch_failed") }
     return launched
@@ -36,7 +74,7 @@ func preparePanel(launchedHere: Bool) {
     var missingSince: TimeInterval?
     let deadline = ProcessInfo.processInfo.systemUptime + 18
     while ProcessInfo.processInfo.systemUptime < deadline {
-        guard !apps[0].isTerminated else { fail("launch_failed") }
+        ensureTarget()
         let canMute = enabled("Stop Voice") == true
         let fields = instructionFields()
         guard fields.count <= 1 else { fail("not_ready") }
@@ -71,9 +109,11 @@ func preparePanel(launchedHere: Bool) {
                   attr(input,"AXValue") as? String == "" else { fail("not_ready") }
             name = "Stop Skydive"
         }
-        guard let item = menu(name), attr(item,"AXEnabled") as? Bool == true,
-              AXUIElementPerformAction(item,"AXPress" as CFString) == .success
+        ensureTarget()
+        guard let item = menu(name), attr(item,"AXEnabled") as? Bool == true
         else { fail("panel_action_failed") }
+        mutationPossible = true
+        guard AXUIElementPerformAction(item,"AXPress" as CFString) == .success else { fail("panel_action_failed") }
         pauseUI(0.35)
     }
     fail("panel_timeout")

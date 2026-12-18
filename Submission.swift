@@ -13,8 +13,10 @@ func focused(_ input: AX) -> Bool {
 }
 
 func prepare(_ input: AX) {
+    ensureTarget()
     if !focused(input) {
-        _ = apps[0].activate(options: [])
+        mutationPossible = true
+        guard apps[0].activate(options: []) else { return }
         // Activation is asynchronous. Let another foreground app keep control.
         let start = ProcessInfo.processInfo.systemUptime
         while !apps[0].isActive && ProcessInfo.processInfo.systemUptime - start < 2 {
@@ -22,6 +24,9 @@ func prepare(_ input: AX) {
         }
         guard apps[0].isActive else { return }
         guard !focused(input) else { return }
+        ensureTarget()
+        // An AX timeout may still have applied the action. Observe the result;
+        // do not repeat it or fall back to a different submit gesture.
         _ = AXUIElementPerformAction(controls()[0], "AXRaise" as CFString)
         _ = AXUIElementSetAttributeValue(input, "AXFocused" as CFString, kCFBooleanTrue)
         let raised = ProcessInfo.processInfo.systemUptime
@@ -34,20 +39,20 @@ func prepare(_ input: AX) {
 // Keep the native editor's input state in sync. Never send global keys.
 func typeDraft(_ text: String, into input: AX) {
     var prefix = ""
-    var remaining = text[...]
-    while !remaining.isEmpty {
-        var chunk = ""
-        while let next = remaining.first, chunk.utf16.count + next.utf16.count <= 20 {
-            chunk.append(remaining.removeFirst())
-        }
-        guard !chunk.isEmpty, focused(input), attr(input,"AXValue") as? String == prefix,
+    for chunk in keyboardChunks(text) {
+        ensureTarget()
+        guard focused(input), attr(input,"AXValue") as? String == prefix,
               let down = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: true),
               let up = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: false)
         else { fail("typing_interrupted") }
         let units = Array(chunk.utf16)
         for event in [down, up] {
+            // Release the same target's key even if it changes focus after
+            // key-down. A key-up is not another submission attempt.
+            ensureTarget()
             event.flags = []
             event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+            mutationPossible = true
             event.postToPid(apps[0].processIdentifier)
             usleep(40000)
         }
@@ -56,11 +61,8 @@ func typeDraft(_ text: String, into input: AX) {
     }
 }
 
-func submit(automatic: Bool) {
-    guard let text = String(data: FileHandle.standardInput.readDataToEndOfFile(), encoding: .utf8),
-          !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-          text.utf16.count <= 500, text.rangeOfCharacter(from: .controlCharacters) == nil,
-          text.rangeOfCharacter(from: .newlines) == nil else { fail("invalid_input") }
+func submit(_ text: String, automatic: Bool) {
+    ensureTarget()
     guard composer.snapshot().ready else { fail("not_ready") }
     let input = field()
     if automatic { prepare(input) }
@@ -70,8 +72,10 @@ func submit(automatic: Bool) {
     if canSend {
         typeDraft(text, into: input)
     } else {
+        ensureTarget()
+        mutationPossible = true
         guard AXUIElementSetAttributeValue(input, "AXValue" as CFString, text as CFString) == .success
-        else { fail("input_unsupported") }
+        else { fail("write_uncertain") }
     }
     pauseUI(0.45)
     guard str(input, "AXValue") == text else { fail("write_uncertain") }
@@ -90,10 +94,13 @@ func submit(automatic: Bool) {
     else {
         guard str(input, "AXValue") == text else { fail("draft_changed") }
         let event = !automatic ? "draft_verified" : (!canSend || !focused(input) ? "focus_unconfirmed" : "panel_not_idle")
-        print(#"{"status":"waiting_for_user","event":"\#(event)"}"#)
+        emit(["status": "waiting_for_user", "event": event])
         return
     }
+    ensureTarget()
+    guard focused(input), str(input, "AXValue") == text else { fail("draft_changed") }
     for event in [down, up] {
+        ensureTarget()
         event.flags = []
         var cr: UniChar = 13
         event.keyboardSetUnicodeString(stringLength: 1, unicodeString: &cr)
@@ -103,7 +110,7 @@ func submit(automatic: Bool) {
     pauseUI(1.2)
     let value = attr(input, "AXValue") as? String
     let event = value == "" ? "draft_cleared" : "delivery_uncertain"
-    print(#"{"status":"unknown","event":"\#(event)"}"#)
+    emit(["status": "unknown", "event": event])
 }
 
 // Diagnostic only. Do not read or persist notification payloads.
@@ -111,14 +118,14 @@ func observePanel() {
     let input = field()
     var observer: AXObserver?
     let created = AXObserverCreate(apps[0].processIdentifier, { _, _, name, _ in
-        print(#"{"notification":"\#(name)"}"#)
+        emit(["notification": name as String])
     }, &observer)
     guard created == .success, let observer else { fail("observer_unavailable") }
     for name in ["AXValueChanged", "AXLayoutChanged", "AXFocusedUIElementChanged",
                  "AXWindowCreated", "AXUIElementDestroyed", "AXAnnouncementRequested"] {
         let target = name == "AXValueChanged" ? input : root
         let rc = AXObserverAddNotification(observer, target, name as CFString, nil)
-        print(#"{"registration":"\#(name)","code":\#(rc.rawValue)}"#)
+        emit(["registration": name, "code": rc.rawValue])
     }
     let source = AXObserverGetRunLoopSource(observer)
     CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .defaultMode)
