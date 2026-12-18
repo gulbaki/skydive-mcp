@@ -15,17 +15,18 @@ kanıtlamaz. Önceki canlı test sonuçları v0.1.0-alpha sürümüne aittir.
 
 ## Tek komutla kurulum
 
-İngilizce Skydive, aşağıdaki izinler, Node.js 22+ ve npm gerekir. Paket
-npm’de yayımlandıktan sonra istemcinize uygun tek komutu çalıştırın.
+İngilizce Skydive, aşağıdaki izinler, Node.js 22+ ve npm gerekir.
+[npm’deki skydive-mcp paketini](https://www.npmjs.com/package/skydive-mcp)
+kullanmak için istemcinize uygun tek komutu çalıştırın.
 
 **Claude Code**
 ```sh
-claude mcp add --scope user skydive -- npx -y @gulbaki/skydive-mcp@latest
+claude mcp add --scope user skydive -- npx -y skydive-mcp@latest
 ```
 
 **Codex**
 ```sh
-codex mcp add skydive -- npx -y @gulbaki/skydive-mcp@latest
+codex mcp add skydive -- npx -y skydive-mcp@latest
 ```
 
 İstemciyi yeniden başlatıp `skydive_health_check` çağırmasını isteyin.

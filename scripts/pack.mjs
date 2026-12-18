@@ -30,7 +30,7 @@ try {
   chmodSync(stage + '/dist/server.js', 0o755);
   chmodSync(binary, 0o755);
   writeFileSync(stage + '/package.json', JSON.stringify({
-    name: '@gulbaki/skydive-mcp', version, license, type: 'module',
+    name: 'skydive-mcp', version, license, type: 'module',
     description: 'Local MCP server for supervised Skydive requests on macOS',
     repository: {type:'git', url:'git+https://github.com/gulbaki/skydive-mcp.git'},
     os: ['darwin'], cpu, engines, dependencies, bin: {'skydive-mcp':'dist/server.js'},

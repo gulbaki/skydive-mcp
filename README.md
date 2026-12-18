@@ -18,17 +18,17 @@ installed Skydive version. The earlier live results belong to v0.1.0-alpha.
 
 ## One-command setup
 
-With English Skydive, the permissions below, Node.js 22+ and npm, run one
-command for your client once the package is published on npm.
+Set up Skydive in English, grant the permissions below and install Node.js 22+
+with npm. Run one command for your client to use [skydive-mcp on npm](https://www.npmjs.com/package/skydive-mcp).
 
 **Claude Code**
 ```sh
-claude mcp add --scope user skydive -- npx -y @gulbaki/skydive-mcp@latest
+claude mcp add --scope user skydive -- npx -y skydive-mcp@latest
 ```
 
 **Codex**
 ```sh
-codex mcp add skydive -- npx -y @gulbaki/skydive-mcp@latest
+codex mcp add skydive -- npx -y skydive-mcp@latest
 ```
 
 Restart your client and request `skydive_health_check`. Claude Desktop has
